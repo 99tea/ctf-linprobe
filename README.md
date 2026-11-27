@@ -6,37 +6,37 @@
 [![Offline-first](https://img.shields.io/badge/Offline--first-yes-success)](https://github.com/99tea/ctf-linprobe)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/99tea/ctf-linprobe/pulls)
 
-**CTF Linprobe Triage** — ferramenta Bash modular para enumeração e triagem de escalação de privilégios em Linux.
+**CTF PrivEsc Triage** — modular Bash tool for Linux privilege escalation enumeration and triage.
 
-Feita para **CTFs, labs e hosts restritos**. Offline-first, baixo ruído, sem exploração automática. Cada módulo é isolado, tem timeout próprio e pode falhar sem interromper os demais.
+Built for **CTFs, labs, and restricted hosts**. Offline-first, low noise, no automated exploitation. Each module is isolated, has its own timeout, and can fail without interrupting the rest.
 
 ---
 
-## 📑 Índice
+## 📑 Table of Contents
 
-- [Por que usar](#-por-que-usar)
+- [Why use it](#-why-use-it)
 - [Quick start](#-quick-start)
-- [Módulos](#-módulos)
-- [Marcadores de saída](#-marcadores-de-saída)
-- [Uso detalhado](#-uso-detalhado)
-- [Variáveis de ambiente](#-variáveis-de-ambiente)
-- [Bases locais](#-bases-locais)
-- [Estrutura do projeto](#-estrutura-do-projeto)
-- [Requisitos](#-requisitos)
-- [Boas práticas](#-boas-práticas)
-- [Aviso legal](#️-aviso-legal)
-- [Licença](#-licença)
+- [Modules](#-modules)
+- [Output markers](#-output-markers)
+- [Detailed usage](#-detailed-usage)
+- [Environment variables](#-environment-variables)
+- [Local datasets](#-local-datasets)
+- [Project structure](#-project-structure)
+- [Requirements](#-requirements)
+- [Best practices](#-best-practices)
+- [Legal disclaimer](#️-legal-disclaimer)
+- [License](#-license)
 
 ---
 
-## 🎯 Por que usar
+## 🎯 Why use it
 
-- **Offline-first**: bases locais em `data/` (GTFOBins, capabilities, hints de kernel/serviço). Sem dependência de internet ou API.
-- **Módulos isolados**: cada um roda em subshell com `timeout` — NFS lento, `/proc` travado ou comando bloqueado não derrubam a triagem.
-- **Baixo ruído**: evita `/proc`, `/sys`, `/dev`, caches, `site-packages`, `node_modules`, `exploitdb`, `wordlists`. Limita profundidade e quantidade de resultados.
-- **Segredos mascarados**: valores sensíveis aparecem como `abc***xyz` ou `***REDACTED***`. Nunca despeja conteúdo completo.
-- **Sem exploração**: apenas **enumera e correlaciona indícios**. Não baixa, executa ou sugere payloads.
-- **Saída padronizada**: `[+]` acionável, `[!]` alerta, `[i]` info, `[-]` nada encontrado.
+- **Offline-first**: local datasets under `data/` (GTFOBins, capabilities, kernel/service hints). No internet or API dependency.
+- **Isolated modules**: each runs in a subshell with `timeout` — slow NFS, hung `/proc`, or blocked commands do not crash the triage.
+- **Low noise**: skips `/proc`, `/sys`, `/dev`, caches, `site-packages`, `node_modules`, `exploitdb`, `wordlists`. Limits search depth and result counts.
+- **Masked secrets**: sensitive values appear as `abc***xyz` or `***REDACTED***`. Never dumps full contents.
+- **No exploitation**: only **enumerates and correlates leads**. Does not download, execute, or suggest payloads.
+- **Standardized output**: `[+]` actionable, `[!]` alert, `[i]` info, `[-]` nothing found.
 
 ---
 
@@ -50,41 +50,41 @@ chmod +x triage.sh triage-fast.sh modules/*.sh
 
 ```
 
-> `triage-fast.sh` é um wrapper com defaults seguros (`MODULE_TIMEOUT=45`, `SEARCH_DEPTH=3`, exclusões para containers). Para o orquestrador puro, use `./triage.sh`.
+> `triage-fast.sh` is a wrapper with safe defaults (`MODULE_TIMEOUT=45`, `SEARCH_DEPTH=3`, container exclusions). For the pure orchestrator, use `./triage.sh`.
 
 ---
 
-## 🧩 Módulos
+## 🧩 Modules
 
-| # | Nome | Foco |
+| # | Name | Focus |
 | --- | --- | --- |
-| `01` | `files_secrets` | Arquivos com nomes sensíveis (`.env`, `id_rsa`, `.pem`, `.bak`, `.bash_history`), grep por `password=`/`token=` com redação |
-| `02` | `permissions` | `sudo -l`, SUID/SGID, `getcap -r /`, lookups em `gtfo_sudo.txt`/`gtfo_suid.txt` |
-| `03` | `writable_paths` | `PATH` gravável, arquivos sensíveis graváveis, world-writable sem sticky bit (agrupado por raiz) |
-| `04` | `scheduled_services` | `crontab`, `/etc/cron.d`, units systemd com `ExecStart` gravável |
-| `05` | `processes_services` | `ps auxww` com `password=`, `token=`, `--config`, `.env`; root executando de `/tmp`, `/home` |
-| `06` | `users_auth` | UID 0, grupos privilegiados (`sudo`, `docker`, `lxd`, `disk`, `shadow`, ...), sudoers, SSH, PAM |
-| `07` | `kernel_os` | `uname -r`, ASLR, `ptrace_scope`, módulos de virtualização, hints por prefixo de kernel |
-| `08` | `network_sockets` | `ss -lntup` (ou `netstat`), sockets Unix (`docker.sock`, `mysql.sock`, `redis.sock`), rotas |
-| `09` | `containers_mounts` | `/.dockerenv`, `/proc/1/cgroup`, sockets de runtime, mounts suspeitos, `systemd-detect-virt` |
-| `10` | `environment_hooks` | `PATH`, `LD_PRELOAD`, `BASH_ENV`, hooks de shell, detecção de `$HOME` world-writable |
+| `01` | `files_secrets` | Files with sensitive names (`.env`, `id_rsa`, `.pem`, `.bak`, `.bash_history`), grep for `password=`/`token=` with redaction |
+| `02` | `permissions` | `sudo -l`, SUID/SGID, `getcap -r /`, lookups in `gtfo_sudo.txt`/`gtfo_suid.txt` |
+| `03` | `writable_paths` | Writable `PATH`, writable sensitive files, world-writable without sticky bit (grouped by root) |
+| `04` | `scheduled_services` | `crontab`, `/etc/cron.d`, systemd units with writable `ExecStart` |
+| `05` | `processes_services` | `ps auxww` with `password=`, `token=`, `--config`, `.env`; root running from `/tmp`, `/home` |
+| `06` | `users_auth` | UID 0, privileged groups (`sudo`, `docker`, `lxd`, `disk`, `shadow`, ...), sudoers, SSH, PAM |
+| `07` | `kernel_os` | `uname -r`, ASLR, `ptrace_scope`, virtualization modules, hints by kernel prefix |
+| `08` | `network_sockets` | `ss -lntup` (or `netstat`), Unix sockets (`docker.sock`, `mysql.sock`, `redis.sock`), routes |
+| `09` | `containers_mounts` | `/.dockerenv`, `/proc/1/cgroup`, runtime sockets, suspicious mounts, `systemd-detect-virt` |
+| `10` | `environment_hooks` | `PATH`, `LD_PRELOAD`, `BASH_ENV`, shell hooks, world-writable `$HOME` detection |
 
 ---
 
-## 🏷️ Marcadores de saída
+## 🏷️ Output markers
 
-| Marcador | Significado |
+| Marker | Meaning |
 | --- | --- |
-| `[+]` | Achado potencialmente acionável — revise primeiro |
-| `[!]` | Alerta / contexto relevante — requer validação |
-| `[i]` | Informação operacional |
-| `[-]` | Nenhum achado dentro dos limites definidos |
+| `[+]` | Potentially actionable finding — review first |
+| `[!]` | Alert / relevant context — requires validation |
+| `[i]` | Operational info |
+| `[-]` | Nothing found within configured limits |
 
 ---
 
-## 🛠️ Uso detalhado
+## 🛠️ Detailed usage
 
-### Rodar todos os módulos
+### Run all modules
 
 ```bash
 ./triage-fast.sh --all
@@ -92,84 +92,84 @@ chmod +x triage.sh triage-fast.sh modules/*.sh
 
 ```
 
-### Rodar módulos específicos
+### Run specific modules
 
 ```bash
-./triage.sh --module 02                 # só permissões
-./triage.sh --module 01,03,08           # arquivos + graváveis + rede
-./triage.sh --list                      # lista os 10 módulos
+./triage.sh --module 02                 # permissions only
+./triage.sh --module 01,03,08           # files + writable + network
+./triage.sh --list                      # list the 10 modules
 
 ```
 
-### Ajustar timeout, profundidade e resultados
+### Adjust timeout, depth, and results
 
 ```bash
 ./triage.sh --all --timeout 45 --max-results 40 --depth 3
 
 ```
 
-### Excluir caminhos adicionais (NFS, mounts lentos)
+### Exclude additional paths (NFS, slow mounts)
 
 ```bash
 TRIAGE_EXTRA_EXCLUDES="/mnt,/media,/backup,/net" ./triage.sh --all
 
 ```
 
-### Flags disponíveis
+### Available flags
 
-| Flag | Efeito |
+| Flag | Effect |
 | --- | --- |
-| `--all` | Executa os 10 módulos |
-| `--module LISTA` | Executa módulos específicos (ex: `01,02,08`) |
-| `--list` | Lista módulos e sai |
-| `--timeout N` | Timeout individual por módulo (segundos, default `25`) |
-| `--max-results N` | Máximo de itens por categoria (default `80`) |
-| `--depth N` | Profundidade máxima do `find` (default `5`) |
-| `--online` | Permite consultas online opcionais (nunca obrigatório) |
-| `--quiet` | Remove mensagens `[i]` |
-| `--help`, `-h` | Ajuda |
+| `--all` | Runs all 10 modules |
+| `--module LIST` | Runs specific modules (e.g., `01,02,08`) |
+| `--list` | Lists modules and exits |
+| `--timeout N` | Per-module timeout (seconds, default `25`) |
+| `--max-results N` | Max items per category (default `80`) |
+| `--depth N` | Max `find` depth (default `5`) |
+| `--online` | Allows optional online lookups (never required) |
+| `--quiet` | Suppresses `[i]` messages |
+| `--help`, `-h` | Help |
 
 ---
 
-## 🌱 Variáveis de ambiente
+## 🌱 Environment variables
 
-| Variável | Default | Efeito |
+| Variable | Default | Effect |
 | --- | --- | --- |
-| `MODULE_TIMEOUT` | `25` | Segundos por módulo |
-| `MAX_RESULTS` | `80` | Máximo por categoria |
-| `SEARCH_DEPTH` | `5` | Profundidade do `find` |
-| `TRIAGE_QUIET` | `0` | Silencia `[i]` |
-| `TRIAGE_EXTRA_EXCLUDES` | — | CSV de paths a ignorar (ex: `/mnt,/media`) |
+| `MODULE_TIMEOUT` | `25` | Seconds per module |
+| `MAX_RESULTS` | `80` | Max per category |
+| `SEARCH_DEPTH` | `5` | `find` depth |
+| `TRIAGE_QUIET` | `0` | Suppresses `[i]` |
+| `TRIAGE_EXTRA_EXCLUDES` | — | CSV of paths to ignore (e.g., `/mnt,/media`) |
 
 ---
 
-## 📚 Bases locais
+## 📚 Local datasets
 
-Editáveis sem tocar em código:
+Editable without touching code:
 
-| Arquivo | Formato | Uso |
+| File | Format | Usage |
 | --- | --- | --- |
-| `data/gtfo_suid.txt` | um binário por linha | Lookup de SUID/SGID no módulo 02 |
-| `data/gtfo_sudo.txt` | um binário por linha | Lookup de `sudo` no módulo 02 |
-| `data/critical_capabilities.txt` | uma capability por linha | Marca capabilities críticas |
-| `data/kernel_hints.tsv` | `prefixo<TAB>CVE<TAB>observação` | Match por prefixo de kernel (módulo 07) |
-| `data/service_hints.tsv` | `serviço<TAB>referência<TAB>observação` | Correlação de serviços ativos (módulo 05) |
+| `data/gtfo_suid.txt` | one binary per line | SUID/SGID lookup in module 02 |
+| `data/gtfo_sudo.txt` | one binary per line | `sudo` lookup in module 02 |
+| `data/critical_capabilities.txt` | one capability per line | Flags critical capabilities |
+| `data/kernel_hints.tsv` | `prefix<TAB>CVE<TAB>note` | Kernel prefix match (module 07) |
+| `data/service_hints.tsv` | `service<TAB>reference<TAB>note` | Active service correlation (module 05) |
 
-> ⚠️ Match de kernel é heurístico por prefixo. Distribuições aplicam patches por backport — versão `5.13.0` no `uname` não garante vulnerabilidade.
+> ⚠️ Kernel matching is heuristic by prefix. Distributions apply backported patches — version `5.13.0` in `uname` does not guarantee a vulnerability.
 
 ---
 
-## 📂 Estrutura do projeto
+## 📂 Project structure
 
 ```text
 ctf-linprobe/
 ├── README.md
 ├── LICENSE
 ├── .gitignore
-├── triage.sh                 # orquestrador
-├── triage-fast.sh            # wrapper com defaults seguros
+├── triage.sh                 # orchestrator
+├── triage-fast.sh            # wrapper with safe defaults
 ├── lib/
-│   └── common.sh             # helpers, cores, lookups, mascaramento
+│   └── common.sh             # helpers, colors, lookups, masking
 ├── modules/
 │   ├── 01_files_secrets.sh
 │   ├── 02_permissions.sh
@@ -194,43 +194,43 @@ ctf-linprobe/
 
 ---
 
-## 📦 Requisitos
+## 📦 Requirements
 
-| Categoria | Pacotes (Debian/Ubuntu/Kali) | Comandos |
+| Category | Packages (Debian/Ubuntu/Kali) | Commands |
 | --- | --- | --- |
-| **Essencial** | `bash` `coreutils` `findutils` `grep` `sed` `gawk` | — |
-| **Processos** | `procps` | `ps` |
-| **Rede** | `iproute2` | `ss`, `ip` |
+| **Core** | `bash` `coreutils` `findutils` `grep` `sed` `gawk` | — |
+| **Processes** | `procps` | `ps` |
+| **Network** | `iproute2` | `ss`, `ip` |
 | **Capabilities** | `libcap2-bin` | `getcap` |
 | **Systemd** | `systemd` | `systemctl`, `systemd-detect-virt` |
 | **Timeout** | `coreutils` | `timeout` |
 
-Funciona em Debian/Ubuntu/Kali, RHEL/Fedora, Arch e Alpine (com `bash` instalado).
+Works on Debian/Ubuntu/Kali, RHEL/Fedora, Arch, and Alpine (with `bash` installed).
 
 ---
 
-## ✅ Boas práticas
+## ✅ Best practices
 
-* Execute primeiro sem privilégios — a ferramenta foi desenhada para rodar como usuário comum.
-* Revise `[+]` antes de ampliar buscas.
-* Use `--module NN` para investigar uma hipótese específica.
-* Reduza `--depth` em hosts lentos (NFS, VM fraca).
-* Aumente `--timeout` só quando necessário.
-* Versões de kernel/serviços não são vulnerabilidade confirmada — backports existem.
-* Valide manualmente ownership, permissões e contexto.
-* A ferramenta enumera e correlaciona indícios. A cadeia é sua: `usuário → permissão → processo → arquivo → serviço`.
-
----
-
-## ⚠️ Aviso legal
-
-Uso autorizado apenas em sistemas próprios, laboratórios ou CTFs. Enumeração não autorizada pode violar leis locais e termos de serviço. O autor não se responsabiliza por uso indevido.
+* Run unprivileged first — the tool is designed to run as a standard user.
+* Review `[+]` findings before widening searches.
+* Use `--module NN` to investigate a specific hypothesis.
+* Lower `--depth` on slow hosts (NFS, weak VMs).
+* Increase `--timeout` only when needed.
+* Kernel/service versions are not confirmed vulnerabilities — backports exist.
+* Manually validate ownership, permissions, and context.
+* The tool enumerates and correlates leads. The chain is yours: `user → permission → process → file → service`.
 
 ---
 
-## 📄 Licença
+## ⚠️ Legal disclaimer
 
-Distribuído sob a licença MIT. Veja `LICENSE` para o texto completo.
+Authorized use only on systems you own, labs, or CTFs. Unauthorized enumeration may violate local laws and terms of service. The author is not responsible for misuse.
+
+---
+
+## 📄 License
+
+Distributed under the MIT License. See `LICENSE` for the full text.
 
 ```
 
