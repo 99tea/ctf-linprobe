@@ -1,0 +1,8 @@
+# Prefixo do kernel	Referência	Observação
+4.4.0	CVE-2016-5195 Dirty COW	Validar patches/backports da distribuição.
+4.8.0	CVE-2016-8655	Validar configuração e patches do fornecedor.
+4.10.0	CVE-2017-1000112	Validar patches/backports.
+4.14.	CVE-2021-3493 overlayfs	Comum em alguns Ubuntu antigos; validar backport.
+5.8.0	CVE-2021-4034 pkexec	Não depende exclusivamente do kernel; checar polkit instalado.
+5.11.	CVE-2021-3490 e CVE-2021-3493	Validar distribuição e configuração.
+5.13.	CVE-2022-0847 Dirty Pipe	Confirmar versão efetiva e patch do fornecedor.

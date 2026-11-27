@@ -1,0 +1,8 @@
+# serviço	referência	observação
+polkit	CVE-2021-4034	Verificar versão do pkexec/polkit e patches da distribuição.
+docker	Socket Docker exposto	Acesso ao socket pode equivaler a controle do runtime; validar ACLs.
+redis	Configuração insegura	Revisar bind local, auth, permissões e arquivos configurados.
+mysql	Credenciais/configs	Revisar arquivos de configuração, sockets e permissões.
+postgresql	Credenciais/configs	Revisar pg_hba.conf, sockets e permissões.
+apache2	Módulos/configuração	Revisar vhosts, logs, CGI e arquivos graváveis.
+nginx	Módulos/configuração	Revisar includes, logs e upstreams locais.

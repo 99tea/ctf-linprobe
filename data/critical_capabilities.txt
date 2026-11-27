@@ -1,0 +1,7 @@
+cap_setuid
+cap_setgid
+cap_sys_admin
+cap_dac_override
+cap_dac_read_search
+cap_sys_ptrace
+cap_net_raw
