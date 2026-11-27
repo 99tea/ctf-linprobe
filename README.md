@@ -6,7 +6,7 @@
 [![Offline-first](https://img.shields.io/badge/Offline--first-yes-success)](https://github.com/99tea/ctf-linprobe)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/99tea/ctf-linprobe/pulls)
 
-**CTF PrivEsc Triage** — modular Bash tool for Linux privilege escalation enumeration and triage.
+**CTF Linprobe Triage** — modular Bash tool for Linux privilege escalation enumeration and triage.
 
 Built for **CTFs, labs, and restricted hosts**. Offline-first, low noise, no automated exploitation. Each module is isolated, has its own timeout, and can fail without interrupting the rest.
 
